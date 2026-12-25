@@ -18,6 +18,8 @@ public class Route {
 	public static final int JUMP = 16;
 	public static final int SNEAK = 32;
 	public static final int SPRINT = 64;
+	public static final int ATTACK = 128; // clic izquierdo
+	public static final int USE = 256;    // clic derecho
 
 	/** Máximo de ticks grabables (20 ticks = 1 s) -> 10 minutos. */
 	public static final int MAX_FRAMES = 20 * 60 * 10;
@@ -26,6 +28,7 @@ public class Route {
 
 	public double intervalSeconds = 30.0;
 	public boolean applyCamera = true;
+	public boolean applyClicks = true;
 	public float startYaw = 0f;
 	public List<Frame> frames = new ArrayList<>();
 
