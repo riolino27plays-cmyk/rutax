@@ -31,6 +31,7 @@ public class RutaAutoClient implements ClientModInitializer {
 	private static int frameIndex = 0;
 	private static int countdown = 0;
 	private static float playStartYaw = 0f;
+	private static int prevKeys = 0;
 
 	private static KeyBinding toggleKey;
 	private static KeyBinding recordKey;
@@ -115,6 +116,8 @@ public class RutaAutoClient implements ClientModInitializer {
 			if (o.jumpKey.isPressed()) keys |= Route.JUMP;
 			if (o.sneakKey.isPressed()) keys |= Route.SNEAK;
 			if (o.sprintKey.isPressed()) keys |= Route.SPRINT;
+			if (o.attackKey.isPressed()) keys |= Route.ATTACK;
+			if (o.useKey.isPressed()) keys |= Route.USE;
 			route.frames.add(new Route.Frame(keys, client.player.getYaw(), client.player.getPitch()));
 			return;
 		}
@@ -188,6 +191,25 @@ public class RutaAutoClient implements ClientModInitializer {
 		force(o.jumpKey, (keys & Route.JUMP) != 0, false);
 		force(o.sneakKey, (keys & Route.SNEAK) != 0, o.getSneakToggled().getValue());
 		force(o.sprintKey, (keys & Route.SPRINT) != 0, o.getSprintToggled().getValue());
+
+		boolean clicks = route.applyClicks;
+		click(o.attackKey, clicks && (keys & Route.ATTACK) != 0, (prevKeys & Route.ATTACK) != 0);
+		click(o.useKey, clicks && (keys & Route.USE) != 0, (prevKeys & Route.USE) != 0);
+		prevKeys = keys;
+	}
+
+	/**
+	 * Un clic solo se procesa si el contador de pulsaciones de la tecla sube
+	 * (wasPressed), no basta con marcarla como pulsada. Por eso, al empezar
+	 * a mantener el botón se registra una pulsación nueva.
+	 */
+	private static void click(KeyBinding key, boolean wanted, boolean wasWanted) {
+		if (wanted && !wasWanted) {
+			KeyBinding.onKeyPressed(KeyBindingHelper.getBoundKeyOf(key));
+		}
+		if (key.isPressed() != wanted) {
+			key.setPressed(wanted);
+		}
 	}
 
 	private static void releaseAll(MinecraftClient client) {
@@ -244,12 +266,21 @@ public class RutaAutoClient implements ClientModInitializer {
 											say(ctx.getSource().getClient(), "Reproducir cámara: " + route.applyCamera);
 											return 1;
 										})))
+						.then(ClientCommandManager.literal("clicks")
+								.then(ClientCommandManager.argument("activar", BoolArgumentType.bool())
+										.executes(ctx -> {
+											route.applyClicks = BoolArgumentType.getBool(ctx, "activar");
+											route.save();
+											say(ctx.getSource().getClient(), "Reproducir clics: " + route.applyClicks);
+											return 1;
+										})))
 						.then(ClientCommandManager.literal("status").executes(ctx -> {
 							say(ctx.getSource().getClient(),
 									"activo=" + enabled + ", grabando=" + recording
 											+ ", ticks=" + route.frames.size()
 											+ ", intervalo=" + route.intervalSeconds + " s"
-											+ ", cámara=" + route.applyCamera);
+											+ ", cámara=" + route.applyCamera
+										+ ", clics=" + route.applyClicks);
 							return 1;
 						}))));
 	}
